@@ -37,10 +37,10 @@ export default function SoundToggle() {
       onClick={toggle}
       aria-pressed={enabled}
       aria-label={`Sound ${enabled ? "on" : "off"}`}
-      className={`fixed top-6 right-6 z-40 flex items-center gap-2 rounded-full border border-white/10 bg-zinc-950/60 backdrop-blur-md px-4 py-2 font-mono text-[11px] tracking-widest text-white/50 hover:text-white hover:border-white/25 transition-colors ${FOCUS_RING}`}
+      className={`fixed top-6 right-6 z-40 flex items-center gap-1.5 md:gap-1 rounded-full border border-white/10 bg-zinc-950/60 backdrop-blur-md px-4 py-2 md:px-2.5 md:py-1 font-mono text-[11px] md:text-[9px] tracking-widest text-white/50 hover:text-white hover:border-white/25 transition-colors ${FOCUS_RING}`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full transition-colors ${
+        className={`h-1.5 w-1.5 md:h-1 md:w-1 rounded-full transition-colors ${
           enabled ? "bg-cyan-400" : "bg-white/20"
         }`}
       />
