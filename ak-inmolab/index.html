@@ -56,6 +56,7 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   .status{min-height:22px;font-size:14.5px;color:#C9D3E6;margin-bottom:18px}
   .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6B7A99;margin-right:8px;vertical-align:1px}
+  .timer{margin-left:10px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.08);font-variant-numeric:tabular-nums;font-size:13px}
   .call.live .status .dot{background:#3DDC97;box-shadow:0 0 0 4px rgba(61,220,151,.18)}
   .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:14px 26px;font-weight:600;font-size:16px;display:inline-flex;align-items:center;gap:10px;transition:transform .15s ease,background .15s ease,opacity .15s}
@@ -153,7 +154,7 @@
         <div class="ring"></div>
         <div class="orb"></div>
       </div>
-      <div class="status" id="status"><span class="dot"></span><span id="statusText">Lista para atender</span></div>
+      <div class="status" id="status"><span class="dot"></span><span id="statusText">Lista para atender</span><span id="timer" class="timer" hidden></span></div>
       <div class="btns">
         <button class="start" id="startBtn" type="button">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
@@ -168,7 +169,7 @@
           Colgar
         </button>
       </div>
-      <div class="hint" id="hint">Funciona en ordenador y móvil. Al pulsar, permite el uso del micrófono.</div>
+      <div class="hint" id="hint">Funciona en ordenador y móvil. Al pulsar, permite el uso del micrófono. Cada llamada de la demo dura como máximo 4 minutos.</div>
       <div class="err" id="err"></div>
       <div class="transcript" id="transcript"></div>
     </div>
@@ -249,6 +250,10 @@
 <script>
 (function(){
   var AGENT_ID = "agent_0001m9fsqjf1f7c9se5yjfgcdcb3";
+  var MAX_SECONDS = 240;
+  var DEMO_ENDS = Date.parse("2026-12-20T23:59:00+01:00");
+  var timerEl = document.getElementById("timer");
+  var tick = null, startedAt = 0;
   var call = document.getElementById("call");
   var startBtn = document.getElementById("startBtn");
   var endBtn = document.getElementById("endBtn");
@@ -288,12 +293,28 @@
     raf = requestAnimationFrame(animate);
   }
 
+  function fmt(sec){ sec = Math.max(0, sec); return Math.floor(sec/60) + ":" + String(sec%60).padStart(2,"0"); }
+  function startTimer(){
+    startedAt = Date.now(); timerEl.hidden = false; timerEl.textContent = fmt(MAX_SECONDS);
+    tick = setInterval(function(){ timerEl.textContent = fmt(MAX_SECONDS - Math.floor((Date.now()-startedAt)/1000)); }, 500);
+  }
+  function stopTimer(){ if(tick) clearInterval(tick); tick = null; timerEl.hidden = true; }
+
+  function demoExpired(){ return Date.now() > DEMO_ENDS; }
+  function showExpired(){
+    startBtn.disabled = true;
+    setStatus("Demo finalizada");
+    hint.textContent = "El periodo de prueba de esta demo ha terminado. Respondednos al correo y la activamos de nuevo.";
+  }
+  if(demoExpired()) showExpired();
+
   function setLive(on){
     call.classList.toggle("live", on);
     startBtn.hidden = on;
     endBtn.hidden = !on;
     muteBtn.hidden = !on;
     hint.style.display = on ? "none" : "";
+    if(on){ startTimer(); } else { stopTimer(); }
     if(!on){
       call.classList.remove("speaking");
       if(raf) cancelAnimationFrame(raf);
@@ -303,6 +324,7 @@
 
   startBtn.addEventListener("click", async function(){
     clearError();
+    if(demoExpired()){ showExpired(); return; }
     if(!window.ElevenLabsClient){ showError("No se ha podido cargar la demo. Recargad la página e intentadlo de nuevo."); return; }
     startBtn.disabled = true;
     setStatus("Conectando…");
@@ -327,12 +349,12 @@
           if(convo) setStatus(speaking ? "Laura está hablando" : "En llamada · Laura escucha");
         },
         onMessage: function(m){ if(m && m.message) addMsg(m.source, m.message); },
-        onError: function(){ showError("Ha habido un problema con la conexión. Intentadlo de nuevo en unos segundos."); }
+        onError: function(){ showError("No se ha podido conectar con Laura. Si ya habéis hecho varias llamadas hoy, puede que se haya alcanzado el límite diario de la demo; volved a probar mañana."); }
       });
     } catch(e) {
       convo = null; setLive(false); startBtn.disabled = false;
       setStatus("Lista para atender");
-      showError("No se ha podido iniciar la llamada. Intentadlo de nuevo en unos segundos.");
+      showError("No se ha podido iniciar la llamada. Intentadlo de nuevo en unos segundos. Si ya habéis hecho varias llamadas hoy, puede que se haya alcanzado el límite diario de la demo.");
     }
   });
 
