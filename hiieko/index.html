@@ -169,7 +169,7 @@
           Închide
         </button>
       </div>
-      <div class="hint" id="hint">Merge pe calculator și pe telefon. Când apăsați, permiteți accesul la microfon. Un apel din demo durează cel mult 5 minute.</div>
+      <div class="hint" id="hint">Merge pe calculator și pe telefon. Când apăsați, permiteți accesul la microfon.</div>
       <div class="err" id="err"></div>
       <div class="transcript" id="transcript"></div>
     </div>
@@ -250,8 +250,8 @@
 <script>
 (function(){
   var AGENT_ID = "agent_0701m9g8ss7decnsr1ygk3h6rqv3";
-  var MAX_SECONDS = 300;
-  var DEMO_ENDS = Date.parse("2027-01-31T23:59:00+02:00");
+  var MAX_SECONDS = 0;
+  var DEMO_ENDS = Infinity;
   var timerEl = document.getElementById("timer");
   var tick = null, startedAt = 0;
   var call = document.getElementById("call");
@@ -314,7 +314,7 @@
     endBtn.hidden = !on;
     muteBtn.hidden = !on;
     hint.style.display = on ? "none" : "";
-    if(on){ startTimer(); } else { stopTimer(); }
+    if(on){ if(MAX_SECONDS) startTimer(); } else { stopTimer(); }
     if(!on){
       call.classList.remove("speaking");
       if(raf) cancelAnimationFrame(raf);
@@ -349,12 +349,12 @@
           if(convo) setStatus(speaking ? "Ioana vorbește" : "În apel · Ioana ascultă");
         },
         onMessage: function(m){ if(m && m.message) addMsg(m.source, m.message); },
-        onError: function(){ showError("Nu s-a putut face legătura cu Ioana. Dacă ați făcut deja mai multe apeluri azi, s-ar putea să fi atins limita zilnică a demo-ului; încercați din nou mâine."); }
+        onError: function(){ showError("Nu s-a putut face legătura cu Ioana. Încercați din nou peste câteva secunde."); }
       });
     } catch(e) {
       convo = null; setLive(false); startBtn.disabled = false;
       setStatus("Gata să răspundă");
-      showError("Apelul nu a putut porni. Încercați din nou peste câteva secunde. Dacă ați făcut deja mai multe apeluri azi, s-ar putea să fi atins limita zilnică a demo-ului.");
+      showError("Apelul nu a putut porni. Încercați din nou peste câteva secunde.");
     }
   });
 
