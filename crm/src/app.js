@@ -98,11 +98,18 @@ const place = c => [c.vertical, c.city].filter(Boolean).join(', ');
 function status(c) { // ce scrie în dreapta firmei
   const own = L.heldBy(c);
   if (c.dnc) return ['stop', 'Do not contact'];
-  if (c.stage === 'nou') return ['nou', own ? 'Reserved' : 'Free'];
+  if (c.stage === 'nou') return ['nou', own ? 'Claimed' : 'Free'];
   return [c.stage, L.STAGE[c.stage], c.lastContact && L.fmt(c.lastContact)];
 }
 const whoLine = c => inTouch(c) ? (c.dnc ? 'Last contact by ' : 'In touch: ') + nameOf(inTouch(c)) : 'In touch: nobody yet';
-function row(c) { const [k, t, s] = status(c); return h('button.row', { onclick: () => openCompany(c.id) }, h('span.n', c.name), h('span.d', place(c)), h('span.d.who', whoLine(c)), h('span.r.st-' + k, t, s && h('small', s))); }
+const claimable = c => !c.dnc && c.stage === 'nou' && !c.firstContact && !L.heldBy(c);
+// Preia firma pentru 60 de zile; dacă altcineva a luat-o între timp, serverul refuză.
+async function claim(b, id) {
+  const set = (p, t) => store.saveCompany(id, { ...p, ...stamp() }, [act('sistem', t)]);
+  if (await run(b, () => set({ owner: S.user.email, ownerUntil: Date.now() + L.HOLD_DAYS * 864e5 }, 'Claimed for 60 days'))) toast(`${find(id)?.name || 'It'} is yours for 60 days.`, () => run(b, () => set({ owner: '', ownerUntil: 0 }, 'Claim cancelled'), 'Claim cancelled.'));
+}
+function row(c) { return claimable(c) ? h('div.free', rowBody(c), h('button.btn.pri.claim', { 'aria-label': 'Claim ' + c.name, onclick: e => claim(e.currentTarget, c.id) }, 'Claim')) : rowBody(c); }
+function rowBody(c) { const [k, t, s] = status(c); return h('button.row', { onclick: () => openCompany(c.id) }, h('span.n', c.name), h('span.d', place(c)), h('span.d.who', whoLine(c)), !claimable(c) && h('span.r.st-' + k, t, s && h('small', s))); }
 function taskRow(c) {
   const t = L.today(), d = c.nextDate, late = d <= t;
   return h('button.row.task', { onclick: () => openCompany(c.id) }, h(late ? 'span.day.late' : 'span.day', d === t ? h('span', h('b', { style: 'font-size:17px' }, 'Today')) : [h('b.num', +d.slice(8)), h('span', L.MON[+d.slice(5, 7) - 1])]),
@@ -187,7 +194,7 @@ function openCompany(id, note) {
     const say = c.dnc ? h('div.say.stop', h('b', 'Do not contact this company'), c.dncReason)
       : own === me ? h('div.say', h('b', 'It is yours' + until(c)))
       : own ? h('div.say.warn', h('b', `${nameOf(own)} is in touch with them${until(c)}`), 'Talk to each other before you contact them.')
-      : free ? h('div.say.free', h('b', 'This company is free'), 'Nobody has contacted it yet.', h('button.btn', { onclick: e => save(e.currentTarget, { owner: me, ownerUntil: Date.now() + L.HOLD_DAYS * 864e5 }, [act('sistem', 'Reserved for 60 days')], 'It is yours for 60 days.') }, 'I will take it'))
+      : free ? h('div.say.free', h('b', 'This company is free'), 'Nobody has contacted it yet.', h('button.btn', { onclick: e => claim(e.currentTarget, id) }, 'Claim this company'))
       : h(adm ? 'div.say' : 'div.say.warn', h('b', `Already contacted on ${L.fmt(c.firstContact)}`), !adm && `Talk to ${nameOf(inTouch(c)) || 'Bogdan'} before you contact them.`);
     const links = c.dnc ? [] : [c.phone && h('a.btn', { href: 'tel:' + tel }, 'Call'), c.phone && /^\+(407|34[67])/.test(tel) && h('a.btn', { href: 'https://wa.me/' + tel.slice(1), target: '_blank', rel: 'noopener' }, 'WhatsApp'), c.email && !c.badEmail && h('a.btn', { href: 'mailto:' + c.email }, 'Email')].filter(Boolean);
     const at = L.STAGES.findIndex(s => s[0] === c.stage);
@@ -203,7 +210,7 @@ function openCompany(id, note) {
         (adm || a.by === me) && a.type !== 'sistem' && a.by && sure('Delete', 'Press again to delete', b => run(b, () => store.deleteActivity(id, a.id), 'Deleted.'), 'button.link.stop.sm')))) : h('p.none', 'Nothing noted yet.'), acts?.length > 5 && !all && h('button.btn', { onclick: () => { all = true; paint(); } }, 'Show full history')),
       h('section.sec', h('h2', 'Contact details'), h('dl', [['Contact person', c.person], ['Phone', c.phone], ['Email', c.email], ['Website', site && link(site, new URL(site).hostname.replace(/^www\./, ''))], ['Address', c.address && (map ? link(map, c.address) : c.address)], ['Notes', c.notes]].filter(x => x[1]).map(([k, v]) => h('div', h('dt', k), h('dd', v)))), h('div', h('button.btn', { onclick: () => editCompany(c) }, 'Edit details'))),
       h('div.acts', adm && !c.dnc && S.pricing && h('button.link', { onclick: () => editDeal(null, c) }, 'Add a sale'),
-        own === me && h('button.link', { onclick: e => save(e.currentTarget, { owner: '', ownerUntil: 0 }, [act('sistem', 'Reservation cancelled')], 'The company is free again.') }, 'I no longer want it'),
+        own === me && h('button.link', { onclick: e => save(e.currentTarget, { owner: '', ownerUntil: 0 }, [act('sistem', 'Claim cancelled')], 'The company is free again.') }, 'Give up this company'),
         !c.dnc ? h('button.link.stop', { onclick: () => closeCompany(c) }, 'Stop contacting this company') : adm && sure('Allow contact again', 'Sure? Press again', b => save(b, { dnc: false, dncReason: '' }, [act('sistem', 'Can be contacted again')], 'Can be contacted again.'), 'button.link')));
   };
   d.sync = paint; paint(); if (note) toast(note);
@@ -260,7 +267,7 @@ function editCompany(c, q = '') {
     if (await run(btn, () => store.saveCompany(id, p, acts, isNew))) { dlg.dirty = false; openCompany(id, isNew ? 'Company added.' : 'Saved.'); }
   } }, h('h1', isNew ? 'New company' : 'Edit details'), inp('name', 'Company name', { required: true }), inp('phone', 'Phone', { type: 'tel' }), inp('email', 'Email', { type: 'email', spellcheck: 'false' }), warn, inp('city', 'City', { list: 'dl-c' }), inp('vertical', 'Industry', { list: 'dl-v' }),
     h('details', { open: !isNew }, h('summary', 'More details'), h('div.sec', { style: 'gap:20px' }, inp('person', 'Contact person'), inp('website', 'Website', { spellcheck: 'false' }), inp('address', 'Address'), lab('Notes', F.notes), adm && !isNew && lab('Who is in touch', F.owner))),
-    isNew && h('label.chk', mine, 'I am in touch with them, reserve it for 60 days'), dl('dl-c', 'city'), dl('dl-v', 'vertical'),
+    isNew && h('label.chk', mine, 'Claim it for me, for 60 days'), dl('dl-c', 'city'), dl('dl-v', 'vertical'),
     h('div.acts', btn, !isNew && adm && sure('Delete company', 'Press again, this cannot be undone', b => run(b, () => store.deleteCompany(c.id), 'Company deleted.').then(ok => { if (ok && dlg) { dlg.dirty = false; history.back(); } }))));
   for (const k of ['name', 'email', 'phone', 'website']) F[k].addEventListener('input', check);
   sheet(isNew ? 'New company' : 'Edit details', form, c && (() => openCompany(c.id))); check();
