@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function email() { return request.auth.token.email.lower(); }
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function isOwner() { return signedIn() && email() == 'peaklogicdigital@gmail.com'; }
+    function memberPath() { return /databases/$(database)/documents/members/$(email()); }
+    function isMember() {
+      return isOwner() || (signedIn() && exists(memberPath()) && get(memberPath()).data.active == true);
+    }
+    function isAdmin() {
+      return isOwner() || (signedIn() && exists(memberPath())
+        && get(memberPath()).data.active == true && get(memberPath()).data.role == 'admin');
+    }
+    function nowMs() { return request.time.toMillis(); }
+    function maxHold() { return nowMs() + 61 * 86400000; }
+
+    // Echipa: fiecare membru vede numele colegilor, doar adminul schimbă accesul.
+    match /members/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // Firmele: toată echipa le vede pe toate.
+    match /companies/{id} {
+      allow read: if isMember();
+      allow create: if isAdmin() || (isMember()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.createdBy == email()
+        && (request.resource.data.owner == ''
+            || (request.resource.data.owner == email() && request.resource.data.ownerUntil <= maxHold())));
+      allow update: if isAdmin() || (isMember() && keepsHistory() && ownerChangeOk());
+      allow delete: if isAdmin();
+
+      function keepsHistory() {
+        return (resource.data.dnc == false || request.resource.data.dnc == true)
+          && (resource.data.dnc == false || request.resource.data.dncReason == resource.data.dncReason)
+          && (resource.data.firstContact == '' || request.resource.data.firstContact == resource.data.firstContact)
+          && request.resource.data.createdBy == resource.data.createdBy;
+      }
+      function ownerChangeOk() {
+        return (request.resource.data.owner == resource.data.owner
+                && request.resource.data.ownerUntil == resource.data.ownerUntil)
+          || (resource.data.owner == email() && request.resource.data.owner == '')
+          || (request.resource.data.owner == email()
+              && resource.data.firstContact == '' && resource.data.dnc == false
+              && (resource.data.owner == '' || (resource.data.ownerUntil > 0 && resource.data.ownerUntil < nowMs()))
+              && request.resource.data.ownerUntil <= maxHold());
+      }
+
+      match /activity/{aid} {
+        allow read: if isMember();
+        allow create: if isAdmin() || (isMember() && request.resource.data.by == email());
+        allow update: if isAdmin();
+        allow delete: if isAdmin() || (isMember() && resource.data.by == email());
+      }
+    }
+
+    // Prețuri și procente de comision.
+    match /settings/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+
+    // Vânzări și comisioane: adminul le trece, fiecare agent le vede doar pe ale lui.
+    match /deals/{id} {
+      allow read: if isAdmin() || (isMember() && resource.data.agent == email());
+      allow write: if isAdmin();
+    }
+  }
+}
