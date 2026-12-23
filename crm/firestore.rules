@@ -12,8 +12,6 @@ service cloud.firestore {
       return isOwner() || (signedIn() && exists(memberPath())
         && get(memberPath()).data.active == true && get(memberPath()).data.role == 'admin');
     }
-    function nowMs() { return request.time.toMillis(); }
-    function maxHold() { return nowMs() + 61 * 86400000; }
 
     // Echipa: fiecare membru vede numele colegilor, doar adminul schimbă accesul.
     match /members/{id} {
@@ -27,8 +25,7 @@ service cloud.firestore {
       allow create: if isAdmin() || (isMember()
         && request.resource.data.name is string && request.resource.data.name.size() > 0
         && request.resource.data.createdBy == email()
-        && (request.resource.data.owner == ''
-            || (request.resource.data.owner == email() && request.resource.data.ownerUntil <= maxHold())));
+        && (request.resource.data.owner == '' || request.resource.data.owner == email()));
       allow update: if isAdmin() || (isMember() && keepsHistory() && ownerChangeOk());
       allow delete: if isAdmin();
 
@@ -40,13 +37,10 @@ service cloud.firestore {
           && (request.resource.data.get('lastBy', '') == resource.data.get('lastBy', '') || request.resource.data.lastBy == email());
       }
       function ownerChangeOk() {
-        return (request.resource.data.owner == resource.data.owner
-                && request.resource.data.ownerUntil == resource.data.ownerUntil)
+        return request.resource.data.owner == resource.data.owner
           || (resource.data.owner == email() && request.resource.data.owner == '')
-          || (request.resource.data.owner == email()
-              && resource.data.firstContact == '' && resource.data.dnc == false
-              && (resource.data.owner == '' || (resource.data.ownerUntil > 0 && resource.data.ownerUntil < nowMs()))
-              && request.resource.data.ownerUntil <= maxHold());
+          || (request.resource.data.owner == email() && resource.data.owner == ''
+              && resource.data.firstContact == '' && resource.data.dnc == false);
       }
 
       match /activity/{aid} {

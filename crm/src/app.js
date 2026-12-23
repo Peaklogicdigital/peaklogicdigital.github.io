@@ -103,10 +103,10 @@ function status(c) { // ce scrie în dreapta firmei
 }
 const whoLine = c => inTouch(c) ? (c.dnc ? 'Last contact by ' : 'In touch: ') + nameOf(inTouch(c)) : 'In touch: nobody yet';
 const claimable = c => !c.dnc && c.stage === 'nou' && !c.firstContact && !L.heldBy(c);
-// Preia firma pentru 60 de zile; dacă altcineva a luat-o între timp, serverul refuză.
+// Preia firma; dacă altcineva a luat-o între timp, serverul refuză.
 async function claim(b, id) {
   const set = (p, t) => store.saveCompany(id, { ...p, ...stamp() }, [act('sistem', t)]);
-  if (await run(b, () => set({ owner: S.user.email, ownerUntil: Date.now() + L.HOLD_DAYS * 864e5 }, 'Claimed for 60 days'))) toast(`${find(id)?.name || 'It'} is yours for 60 days.`, () => run(b, () => set({ owner: '', ownerUntil: 0 }, 'Claim cancelled'), 'Claim cancelled.'));
+  if (await run(b, () => set({ owner: S.user.email }, 'Claimed'))) toast(`${find(id)?.name || 'It'} is yours.`, () => run(b, () => set({ owner: '' }, 'Claim cancelled'), 'Claim cancelled.'));
 }
 function row(c) { return claimable(c) ? h('div.free', rowBody(c), h('button.btn.pri.claim', { 'aria-label': 'Claim ' + c.name, onclick: e => claim(e.currentTarget, c.id) }, 'Claim')) : rowBody(c); }
 function rowBody(c) { const [k, t, s] = status(c); return h('button.row', { onclick: () => openCompany(c.id) }, h('span.n', c.name), h('span.d', place(c)), h('span.d.who', whoLine(c)), !claimable(c) && h('span.r.st-' + k, t, s && h('small', s))); }
@@ -172,7 +172,6 @@ addEventListener('popstate', () => {
 
 const web = u => { try { const x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); return u && /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 const intl = c => { const d = (c.phone || '').replace(/[^\d+]/g, ''); if (d.startsWith('+')) return d; if (d.startsWith('00')) return '+' + d.slice(2); if (c.city === 'Bucharest' || /^0\d{9}$/.test(d)) return '+4' + d; return /^[6789]\d{8}$/.test(d) ? '+34' + d : d; };
-const until = c => c.ownerUntil ? ' until ' + L.fmt(L.today(new Date(c.ownerUntil))) : '';
 
 function openCompany(id, note) {
   const c0 = find(id); if (!c0) return;
@@ -192,8 +191,8 @@ function openCompany(id, note) {
     const c = find(id); if (!c) return history.back();
     const own = L.heldBy(c), me = S.user.email, adm = isAdmin(), tel = intl(c), site = web(c.website), map = web(c.maps), free = !own && !c.firstContact;
     const say = c.dnc ? h('div.say.stop', h('b', 'Do not contact this company'), c.dncReason)
-      : own === me ? h('div.say', h('b', 'It is yours' + until(c)))
-      : own ? h('div.say.warn', h('b', `${nameOf(own)} is in touch with them${until(c)}`), 'Talk to each other before you contact them.')
+      : own === me ? h('div.say', h('b', 'It is yours'))
+      : own ? h('div.say.warn', h('b', `${nameOf(own)} is in touch with them`), 'Talk to each other before you contact them.')
       : free ? h('div.say.free', h('b', 'This company is free'), 'Nobody has contacted it yet.', h('button.btn', { onclick: e => claim(e.currentTarget, id) }, 'Claim this company'))
       : h(adm ? 'div.say' : 'div.say.warn', h('b', `Already contacted on ${L.fmt(c.firstContact)}`), !adm && `Talk to ${nameOf(inTouch(c)) || 'Bogdan'} before you contact them.`);
     const links = c.dnc ? [] : [c.phone && h('a.btn', { href: 'tel:' + tel }, 'Call'), c.phone && /^\+(407|34[67])/.test(tel) && h('a.btn', { href: 'https://wa.me/' + tel.slice(1), target: '_blank', rel: 'noopener' }, 'WhatsApp'), c.email && !c.badEmail && h('a.btn', { href: 'mailto:' + c.email }, 'Email')].filter(Boolean);
@@ -210,7 +209,7 @@ function openCompany(id, note) {
         (adm || a.by === me) && a.type !== 'sistem' && a.by && sure('Delete', 'Press again to delete', b => run(b, () => store.deleteActivity(id, a.id), 'Deleted.'), 'button.link.stop.sm')))) : h('p.none', 'Nothing noted yet.'), acts?.length > 5 && !all && h('button.btn', { onclick: () => { all = true; paint(); } }, 'Show full history')),
       h('section.sec', h('h2', 'Contact details'), h('dl', [['Contact person', c.person], ['Phone', c.phone], ['Email', c.email], ['Website', site && link(site, new URL(site).hostname.replace(/^www\./, ''))], ['Address', c.address && (map ? link(map, c.address) : c.address)], ['Notes', c.notes]].filter(x => x[1]).map(([k, v]) => h('div', h('dt', k), h('dd', v)))), h('div', h('button.btn', { onclick: () => editCompany(c) }, 'Edit details'))),
       h('div.acts', adm && !c.dnc && S.pricing && h('button.link', { onclick: () => editDeal(null, c) }, 'Add a sale'),
-        own === me && h('button.link', { onclick: e => save(e.currentTarget, { owner: '', ownerUntil: 0 }, [act('sistem', 'Claim cancelled')], 'The company is free again.') }, 'Give up this company'),
+        own === me && h('button.link', { onclick: e => save(e.currentTarget, { owner: '' }, [act('sistem', 'Claim cancelled')], 'The company is free again.') }, 'Give up this company'),
         !c.dnc ? h('button.link.stop', { onclick: () => closeCompany(c) }, 'Stop contacting this company') : adm && sure('Allow contact again', 'Sure? Press again', b => save(b, { dnc: false, dncReason: '' }, [act('sistem', 'Can be contacted again')], 'Can be contacted again.'), 'button.link')));
   };
   d.sync = paint; paint(); if (note) toast(note);
@@ -260,14 +259,14 @@ function editCompany(c, q = '') {
   const form = h('form', { onsubmit: async e => {
     e.preventDefault(); if (twin && !adm) { warn.scrollIntoView({ block: 'center' }); return; }
     const p = { ...Object.fromEntries(['name', 'vertical', 'city', 'person', 'phone', 'email', 'website', 'address', 'notes'].map(k => [k, F[k].value.trim()])), ...stamp() }; if (!p.name) return F.name.focus();
-    if (p.email !== v.email) p.badEmail = false; if (adm && !isNew && F.owner.value !== v.owner) Object.assign(p, { owner: F.owner.value, ownerUntil: 0 });
+    if (p.email !== v.email) p.badEmail = false; if (adm && !isNew && F.owner.value !== v.owner) p.owner = F.owner.value;
     const id = c?.id || store.newId(), acts = [];
-    if (isNew) { const own = mine.checked ? S.user.email : ''; Object.assign(p, { ...L.blank(), ...p, owner: own, ownerUntil: own ? Date.now() + L.HOLD_DAYS * 864e5 : 0, source: 'Added in the CRM', createdBy: S.user.email, createdAt: L.nowIso() }); acts.push(act('sistem', 'Company added')); }
+    if (isNew) { const own = mine.checked ? S.user.email : ''; Object.assign(p, { ...L.blank(), ...p, owner: own, source: 'Added in the CRM', createdBy: S.user.email, createdAt: L.nowIso() }); acts.push(act('sistem', 'Company added')); }
     else if (p.owner !== undefined) acts.push(act('sistem', p.owner ? nameOf(p.owner) + ' is now in touch with them' : 'Nobody is assigned'));
     if (await run(btn, () => store.saveCompany(id, p, acts, isNew))) { dlg.dirty = false; openCompany(id, isNew ? 'Company added.' : 'Saved.'); }
   } }, h('h1', isNew ? 'New company' : 'Edit details'), inp('name', 'Company name', { required: true }), inp('phone', 'Phone', { type: 'tel' }), inp('email', 'Email', { type: 'email', spellcheck: 'false' }), warn, inp('city', 'City', { list: 'dl-c' }), inp('vertical', 'Industry', { list: 'dl-v' }),
     h('details', { open: !isNew }, h('summary', 'More details'), h('div.sec', { style: 'gap:20px' }, inp('person', 'Contact person'), inp('website', 'Website', { spellcheck: 'false' }), inp('address', 'Address'), lab('Notes', F.notes), adm && !isNew && lab('Who is in touch', F.owner))),
-    isNew && h('label.chk', mine, 'Claim it for me, for 60 days'), dl('dl-c', 'city'), dl('dl-v', 'vertical'),
+    isNew && h('label.chk', mine, 'Claim it for me'), dl('dl-c', 'city'), dl('dl-v', 'vertical'),
     h('div.acts', btn, !isNew && adm && sure('Delete company', 'Press again, this cannot be undone', b => run(b, () => store.deleteCompany(c.id), 'Company deleted.').then(ok => { if (ok && dlg) { dlg.dirty = false; history.back(); } }))));
   for (const k of ['name', 'email', 'phone', 'website']) F[k].addEventListener('input', check);
   sheet(isNew ? 'New company' : 'Edit details', form, c && (() => openCompany(c.id))); check();
@@ -325,7 +324,7 @@ async function doImport(input, info) {
   let add = 0, upd = 0, n = 0; const total = data.companies.length, jobs = [];
   for (const x of data.companies) {
     const old = byId.get(x.id) || byMail.get(L.mailKey(x.email)), acts = (x.activity || []).map(a => ({ by: '', ...a, id: a.id || 'i' + L.hash(a.at + a.type + a.text) }));
-    if (!old) { const { activity, ...c } = x; jobs.push([x.id || store.newId(), { ...L.blank(), ...c, ownerUntil: +c.ownerUntil || 0, createdBy: c.createdBy || S.user.email, createdAt: c.createdAt || L.nowIso() }, acts, true]); add++; }
+    if (!old) { const { activity, ...c } = x; jobs.push([x.id || store.newId(), { ...L.blank(), ...c, createdBy: c.createdBy || S.user.email, createdAt: c.createdAt || L.nowIso() }, acts, true]); add++; }
     else {
       // Actualizare: istoricul se adaugă, câmpurile goale se completează. Cu "set" se schimbă explicit.
       const p = { ...(x.set || {}) }; for (const k of ['phone', 'website', 'address', 'person', 'maps', 'email']) if (!old[k] && x[k]) p[k] = x[k];

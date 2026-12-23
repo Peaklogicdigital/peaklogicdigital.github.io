@@ -4,7 +4,6 @@ export const STAGE = Object.fromEntries(STAGES);
 export const TYPES = [['apel', 'Called'], ['mesaj', 'Wrote'], ['raspuns', 'They replied'], ['intalnire', 'Met'], ['nota', 'Something else']];
 export const TYPE = { apel: 'Call', mesaj: 'Message', email: 'Email', raspuns: 'Reply', intalnire: 'Meeting', demo: 'Demo', nota: 'Note', bounce: 'Bounced email', sistem: 'Change' };
 export const CONTACT_TYPES = ['apel', 'mesaj', 'email', 'intalnire', 'demo'];
-export const HOLD_DAYS = 60;
 // Prețurile și procentele stau în baza de date (settings/pricing), nu în cod, fiindcă pagina e publică.
 export let PACKAGES = [], KINDS = [], LEVELS = [];
 export function setPricing(p) {
@@ -57,7 +56,7 @@ export function matches(c, q) {
   const hay = fold([c.name, c.email, c.website, c.person, c.address, c.notes].join(' '));
   return fold(q).split(/\s+/).filter(Boolean).every(t => hay.includes(t));
 }
-export const heldBy = c => c.owner && (!c.ownerUntil || c.ownerUntil > Date.now()) ? c.owner : '';
+export const heldBy = c => c.owner || '';
 
 // Comisioane: după propunerea de colaborare din decembrie 2026.
 // Un client contează la nivel când a plătit prima factură; contactul simplu nu contează.
@@ -83,6 +82,6 @@ export function commissions(deals) {
   return res;
 }
 export const blank = () => ({ name: '', vertical: '', city: '', person: '', phone: '', email: '', website: '', address: '', maps: '',
-  rating: null, reviews: null, stage: 'nou', badEmail: false, lastBy: '', owner: '', ownerUntil: 0, dnc: false, dncReason: '', nextAction: '', nextDate: '',
+  rating: null, reviews: null, stage: 'nou', badEmail: false, lastBy: '', owner: '', dnc: false, dncReason: '', nextAction: '', nextDate: '',
   notes: '', source: '', firstContact: '', lastContact: '' });
 export const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { a = (a * 33) ^ s.charCodeAt(i); b = (b * 31) ^ s.charCodeAt(i); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
