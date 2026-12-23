@@ -1,19 +1,23 @@
 <!DOCTYPE html>
-<html lang="ro">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PeakLogic CRM</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff"><meta name="color-scheme" content="light">
-<link rel="icon" href="mark.png"><link rel="apple-touch-icon" href="mark.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com; connect-src 'self' https://*.googleapis.com; frame-src https://*.firebaseapp.com https://accounts.google.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="apple-mobile-web-app-title" content="PeakLogic">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="mark.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div id="app"><p class="boot">Se încarcă…</p></div>
+<div id="app"><p class="boot">Loading…</p></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<noscript>Ai nevoie de JavaScript pentru CRM.</noscript>
+<noscript>The CRM needs JavaScript.</noscript>
 <script src="firebase-config.js"></script>
 <script src="app.js"></script>
 </body>

@@ -1,8 +1,8 @@
 export const OWNER = 'peaklogicdigital@gmail.com';
-export const STAGES = [['nou', 'Nouă'], ['contactat', 'Contactată'], ['discutie', 'În discuție'], ['client', 'Client']];
+export const STAGES = [['nou', 'New'], ['contactat', 'Contacted'], ['discutie', 'In talks'], ['client', 'Client']];
 export const STAGE = Object.fromEntries(STAGES);
-export const TYPES = [['apel', 'Am sunat'], ['mesaj', 'Am scris'], ['raspuns', 'Au răspuns'], ['intalnire', 'Ne-am întâlnit'], ['nota', 'Altceva']];
-export const TYPE = { apel: 'Apel', mesaj: 'Mesaj', email: 'Email', raspuns: 'Răspuns', intalnire: 'Întâlnire', demo: 'Demo', nota: 'Notă', bounce: 'Email întors', sistem: 'Modificare' };
+export const TYPES = [['apel', 'Called'], ['mesaj', 'Wrote'], ['raspuns', 'They replied'], ['intalnire', 'Met'], ['nota', 'Something else']];
+export const TYPE = { apel: 'Call', mesaj: 'Message', email: 'Email', raspuns: 'Reply', intalnire: 'Meeting', demo: 'Demo', nota: 'Note', bounce: 'Bounced email', sistem: 'Change' };
 export const CONTACT_TYPES = ['apel', 'mesaj', 'email', 'intalnire', 'demo'];
 export const HOLD_DAYS = 60;
 // Prețurile și procentele stau în baza de date (settings/pricing), nu în cod, fiindcă pagina e publică.
@@ -17,10 +17,10 @@ const pad = n => String(n).padStart(2, '0');
 export const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const nowIso = (d = new Date()) => `${today(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 export const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return today(new Date(y, m - 1, d + n)); };
-export const MON = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const fmt = s => { if (!s) return ''; const [y, m, d] = s.slice(0, 10).split('-').map(Number);
   return `${d} ${MON[m - 1]}${y === new Date().getFullYear() ? '' : ' ' + y}`; };
-export const eur = n => new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(n || 0);
+export const eur = n => new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(n || 0);
 
 export const fold = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const phoneKey = p => { const d = (p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; };
@@ -33,7 +33,7 @@ const mailDomain = e => okDom((e || '').trim().toLowerCase().split('@')[1] || ''
 const STOP = new Set('clinica clinic dental dent stomatologica stomatologie inmobiliaria imobiliare imobiliara agentie agentia agencia real estate barcelona bucuresti bucharest service auto taller talleres tallers srl sl the la el de en si and group grup grupo'.split(' '));
 const words = n => fold(n).split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP.has(w));
 
-// Firme care par aceleași cu cea introdusă. sure = același email, telefon sau site.
+// Firme care par aceleași cu cea introdusă. sure = same email, telefon sau site.
 export function duplicates(input, list) {
   const e = mailKey(input.email), p = phoneKey(input.phone), n = fold(input.name).trim(), w = words(input.name);
   const doms = new Set([siteDomain(input.website || ''), mailDomain(input.email)].filter(Boolean));
@@ -41,11 +41,11 @@ export function duplicates(input, list) {
   for (const c of list) {
     if (c.id === input.id) continue;
     let why = '', sure = true;
-    if (e && mailKey(c.email) === e) why = 'același email';
-    else if (p && phoneKey(c.phone) === p) why = 'același telefon';
-    else if ([siteDomain(c.website || ''), mailDomain(c.email)].some(d => d && doms.has(d))) why = 'același site';
-    else if (n && fold(c.name).trim() === n) why = 'același nume';
-    else if (w.length) { const cw = words(c.name); if (w.every(x => cw.includes(x))) { why = 'nume asemănător'; sure = false; } }
+    if (e && mailKey(c.email) === e) why = 'same email';
+    else if (p && phoneKey(c.phone) === p) why = 'same phone';
+    else if ([siteDomain(c.website || ''), mailDomain(c.email)].some(d => d && doms.has(d))) why = 'same website';
+    else if (n && fold(c.name).trim() === n) why = 'same name';
+    else if (w.length) { const cw = words(c.name); if (w.every(x => cw.includes(x))) { why = 'similar name'; sure = false; } }
     if (why) out.push({ c, why, sure });
   }
   return out.sort((a, b) => b.sure - a.sure);
@@ -83,6 +83,6 @@ export function commissions(deals) {
   return res;
 }
 export const blank = () => ({ name: '', vertical: '', city: '', person: '', phone: '', email: '', website: '', address: '', maps: '',
-  rating: null, reviews: null, stage: 'nou', badEmail: false, owner: '', ownerUntil: 0, dnc: false, dncReason: '', nextAction: '', nextDate: '',
+  rating: null, reviews: null, stage: 'nou', badEmail: false, lastBy: '', owner: '', ownerUntil: 0, dnc: false, dncReason: '', nextAction: '', nextDate: '',
   notes: '', source: '', firstContact: '', lastContact: '' });
 export const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { a = (a * 33) ^ s.charCodeAt(i); b = (b * 31) ^ s.charCodeAt(i); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };

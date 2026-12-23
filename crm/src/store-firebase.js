@@ -3,14 +3,20 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChang
 import { getFirestore, collection, doc, query, where, onSnapshot,
   writeBatch, updateDoc, deleteDoc, setDoc, getDocs } from 'firebase/firestore';
 
+const DAYS14 = 14 * 864e5;
+function idle() {
+  try { const last = +localStorage.plSeen || Date.now(), mark = () => { localStorage.plSeen = Date.now(); }; if (Date.now() - last > DAYS14) { localStorage.removeItem('plSeen'); return true; } mark(); document.addEventListener('visibilitychange', mark); } catch { /* fără stocare locală */ }
+  return false;
+}
 export function createStore() {
-  if (!window.PL_FIREBASE) return null;
+  if (!window.PL_FIREBASE || window.top !== window.self) return null; // nu pornește ascuns în alt site
   const app = initializeApp(window.PL_FIREBASE), auth = getAuth(app);
   const db = getFirestore(app);
   const rows = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
   const strip = ({ id, activity, ...x }) => x;
   return {
-    onUser: cb => onAuthStateChanged(auth, u => cb(u && { email: (u.email || '').toLowerCase(), name: u.displayName || '' })),
+    // După 14 zile fără folosire cere din nou login.
+    onUser: cb => onAuthStateChanged(auth, u => { if (u && idle()) return signOut(auth); cb(u && { email: (u.email || '').toLowerCase(), name: u.displayName || '' }); }),
     login: () => { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); return signInWithPopup(auth, p); },
     logout: () => signOut(auth),
     watch: (name, mine, cb, err) => onSnapshot(mine ? query(collection(db, name), where('agent', '==', mine)) : collection(db, name), s => cb(rows(s)), err),

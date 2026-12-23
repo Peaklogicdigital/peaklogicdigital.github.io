@@ -2,7 +2,7 @@
 @font-face{font-family:Figtree;src:url(figtree-ext.woff2) format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02FF,U+1E00-1E9F}
 /* Culorile din logo. Coral = cere atenție. Albastru = ce poți apăsa. */
 :root{color-scheme:light;--navy:#0D172A;--blue:#2561E7;--cyan:#0482C3;--coral:#FE5E37;--rust:#B0402A;--mute:#53607A;--line:#DCE4F2;--tint:#EFF4FE;--off:#D3DCEC;--coral-tint:#FFE9E2}
-*{box-sizing:border-box}[hidden]{display:none!important}
+*,::before,::after{box-sizing:border-box}[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;font:400 17px/1.45 Figtree,system-ui,sans-serif;color:var(--navy);background:#fff;-webkit-font-smoothing:antialiased}
 h1,h2,h3,p,dl,dd,ol,ul{margin:0;padding:0}h1,h2,h3{text-wrap:balance;line-height:1.15}
@@ -63,3 +63,10 @@ dl{display:grid;gap:12px}dt{color:var(--mute);font-size:15px}dd{overflow-wrap:an
  main{padding-bottom:calc(120px + env(safe-area-inset-bottom))}h1{font-size:30px}
 }
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:in .22s ease-out}@keyframes in{from{transform:translateX(40px);opacity:.3}}}
+.row .who{font-size:15px;color:var(--navy);grid-column:1}.row .r{grid-row:1/4}.row.task .day{grid-row:1/4}.row.task .who{grid-column:2}
+.touch{display:flex;gap:14px;align-items:center}.av{flex:none;width:48px;height:48px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px}
+.svc{border-top:1px solid var(--line)}.svcs>:last-child{border-bottom:1px solid var(--line)}.svc>summary{display:grid;gap:2px;padding:16px 36px 16px 0;color:inherit;font-weight:400;text-decoration:none;position:relative}.svc .n{font-weight:700;font-size:19px}.svc .d{color:var(--mute);font-size:16px}.svc .price{font-weight:700;color:var(--blue);margin-top:4px}
+.svc>summary::after{content:"";position:absolute;right:8px;top:26px;width:10px;height:10px;border:solid var(--blue);border-width:0 3px 3px 0;transform:rotate(45deg)}.svc[open]>summary::after{transform:rotate(225deg);top:31px}.svc>.sec{padding:0 0 22px;gap:18px}.svc:first-child:last-child .n{font-size:21px}
+.inc{list-style:none;display:grid;gap:9px}.inc li{padding-left:24px;position:relative}.inc li::before{content:"";position:absolute;left:0;top:.42em;width:12px;height:12px;border-radius:50%;border:4px solid var(--coral)}
+@media(max-width:640px){nav.tabs button{padding:0 2px;font-size:15px}nav.tabs button[aria-current]::after{left:12%;right:12%}}
+p{text-wrap:pretty}

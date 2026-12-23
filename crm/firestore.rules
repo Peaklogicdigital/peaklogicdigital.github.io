@@ -36,7 +36,8 @@ service cloud.firestore {
         return (resource.data.dnc == false || request.resource.data.dnc == true)
           && (resource.data.dnc == false || request.resource.data.dncReason == resource.data.dncReason)
           && (resource.data.firstContact == '' || request.resource.data.firstContact == resource.data.firstContact)
-          && request.resource.data.createdBy == resource.data.createdBy;
+          && request.resource.data.createdBy == resource.data.createdBy
+          && (request.resource.data.get('lastBy', '') == resource.data.get('lastBy', '') || request.resource.data.lastBy == email());
       }
       function ownerChangeOk() {
         return (request.resource.data.owner == resource.data.owner
