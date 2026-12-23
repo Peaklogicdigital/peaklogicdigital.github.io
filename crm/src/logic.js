@@ -1,13 +1,9 @@
 export const OWNER = 'peaklogicdigital@gmail.com';
-export const STAGES = [
-  ['de_contactat', 'De contactat'], ['contactat', 'Contactat'], ['followup', 'Follow-up trimis'],
-  ['raspuns', 'A răspuns'], ['demo', 'Demo'], ['oferta', 'Ofertă'], ['client', 'Client'],
-  ['bounce', 'Email greșit'], ['pierdut', 'Nu e interesat']];
+export const STAGES = [['nou', 'Nouă'], ['contactat', 'Contactată'], ['discutie', 'În discuție'], ['client', 'Client']];
 export const STAGE = Object.fromEntries(STAGES);
-export const TYPES = [['apel', 'Apel'], ['email', 'Email'], ['whatsapp', 'WhatsApp'], ['intalnire', 'Întâlnire'],
-  ['demo', 'Demo'], ['raspuns', 'Răspuns primit'], ['nota', 'Notă']];
-export const TYPE = { ...Object.fromEntries(TYPES), bounce: 'Email întors', sistem: 'Modificare' };
-export const CONTACT_TYPES = ['apel', 'email', 'whatsapp', 'intalnire', 'demo'];
+export const TYPES = [['apel', 'Am sunat'], ['mesaj', 'Am scris'], ['raspuns', 'Au răspuns'], ['intalnire', 'Ne-am întâlnit'], ['nota', 'Altceva']];
+export const TYPE = { apel: 'Apel', mesaj: 'Mesaj', email: 'Email', raspuns: 'Răspuns', intalnire: 'Întâlnire', demo: 'Demo', nota: 'Notă', bounce: 'Email întors', sistem: 'Modificare' };
+export const CONTACT_TYPES = ['apel', 'mesaj', 'email', 'intalnire', 'demo'];
 export const HOLD_DAYS = 60;
 // Prețurile și procentele stau în baza de date (settings/pricing), nu în cod, fiindcă pagina e publică.
 export let PACKAGES = [], KINDS = [], LEVELS = [];
@@ -21,7 +17,7 @@ const pad = n => String(n).padStart(2, '0');
 export const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const nowIso = (d = new Date()) => `${today(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 export const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return today(new Date(y, m - 1, d + n)); };
-const MON = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+export const MON = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 export const fmt = s => { if (!s) return ''; const [y, m, d] = s.slice(0, 10).split('-').map(Number);
   return `${d} ${MON[m - 1]}${y === new Date().getFullYear() ? '' : ' ' + y}`; };
 export const eur = n => new Intl.NumberFormat('ro-RO', { style: 'currency', currency: 'EUR' }).format(n || 0);
@@ -87,6 +83,6 @@ export function commissions(deals) {
   return res;
 }
 export const blank = () => ({ name: '', vertical: '', city: '', person: '', phone: '', email: '', website: '', address: '', maps: '',
-  rating: null, reviews: null, stage: 'de_contactat', owner: '', ownerUntil: 0, dnc: false, dncReason: '', nextAction: '', nextDate: '',
+  rating: null, reviews: null, stage: 'nou', badEmail: false, owner: '', ownerUntil: 0, dnc: false, dncReason: '', nextAction: '', nextDate: '',
   notes: '', source: '', firstContact: '', lastContact: '' });
 export const hash = s => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { a = (a * 33) ^ s.charCodeAt(i); b = (b * 31) ^ s.charCodeAt(i); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };

@@ -1,6 +1,8 @@
 // Doar pentru test local. Nu intră în varianta publicată.
 export function createStore() {
   const T = window.__TEST__, db = { companies: {}, members: {}, deals: {}, settings: {} }, act = {}, subs = [], asubs = [];
+  for (const { activity = [], id, ...c } of T.seed?.companies || []) { db.companies[id] = c; act[id] = Object.fromEntries(activity.map((a, i) => ['i' + i, { by: '', ...a }])); }
+  if (T.seed) db.settings.pricing = T.seed.settings.pricing;
   let userCb, n = 0;
   const list = o => Object.entries(o).map(([id, v]) => ({ ...v, id }));
   const fire = () => { subs.forEach(s => s.cb(list(db[s.name]).filter(x => !s.mine || x.agent === s.mine))); asubs.forEach(s => s.cb(list(act[s.id] || {}))); };
